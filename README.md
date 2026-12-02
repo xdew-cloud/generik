@@ -45,6 +45,7 @@ The complete values of the nine apps are in [tests/apps](tests/apps).
 | `ingress.host` | required | |
 | `ingress.extraHosts` | `[]` | A string joins the Ingress of the app (a TLS host, a rule, a DNS record). An object `{host, name, middleware}` gets its own Ingress, certificate and Traefik Middleware: see Several hosts |
 | `ingress.extraPaths` | `[]` | `[{path, service, port}]` of the main host, routed to another Service before `/`. `service` is the `name` of an entry of `deployments`, or any other Service as written |
+| `ingress.middlewares` | `[]` | Traefik Middlewares of the main Ingress, in the order they run: see Middlewares |
 | `ingress.className`, `ingress.clusterIssuer` | `traefik`, `xdew-cloudflare` | |
 | `dns.enabled`, `dns.target`, `dns.proxied` | `true`, `origin.xdew.cloud`, `true` | |
 | `oauth2.enabled` | `false` | Creates the `OAuth2Client`; its id and secret are added to the `env` of the first entry from `<name>-client-secrets` |
@@ -135,6 +136,20 @@ ingress:
 ```
 
 Every host has a DNS record. The paths of `ingress.extraPaths` apply to the main host only.
+
+## Middlewares
+
+`ingress.middlewares` puts Traefik Middlewares on the main Ingress (the `traefik.ingress.kubernetes.io/router.middlewares` annotation). A name is a Middleware of the app's namespace, a name with an `@` is written as Traefik reads it. They run in the order given and apply to every path of the Ingress, `extraPaths` included; the Ingresses of the extra hosts that have a `middleware` have theirs. The Middleware itself is not part of this chart: it is a plain file next to the App.
+
+An app behind a forward-auth proxy (`oauth2-proxy`) that lives in the same namespace, the errors Middleware first so that it sees the answer of the other:
+
+```yaml
+ingress:
+  host: docs.example.org
+  middlewares: [auth-proxy-errors, auth-proxy]      # kaas-x-auth-proxy-errors@kubernetescrd, kaas-x-auth-proxy@kubernetescrd
+```
+
+The proxy's own `/oauth2` paths must not go through the Middleware (the callback has no session yet): route them to the proxy with an Ingress of their own, in the same plain files.
 
 ## Settings from another Secret
 
