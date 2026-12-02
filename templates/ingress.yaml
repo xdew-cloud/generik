@@ -4,6 +4,11 @@
 {{- $entries := include "generik.deployments" . | fromJsonArray }}
 {{- $main := index $entries 0 }}
 {{- $objects := dict }}
+{{- /* A name is a Middleware of the namespace of the release; a name with an @ is written as Traefik reads it. */ -}}
+{{- $middlewares := list }}
+{{- range .Values.ingress.middlewares }}
+{{- $middlewares = append $middlewares (ternary . (printf "%s-%s@kubernetescrd" $.Release.Namespace .) (contains "@" .)) }}
+{{- end }}
 {{- range $entries }}{{- if .name }}{{- $_ := set $objects .name .object }}{{- end }}{{- end }}
 apiVersion: networking.k8s.io/v1
 kind: Ingress
@@ -16,6 +21,9 @@ metadata:
     cert-manager.io/cluster-issuer: {{ .Values.ingress.clusterIssuer }}
     traefik.ingress.kubernetes.io/router.entrypoints: websecure
     traefik.ingress.kubernetes.io/router.tls: "true"
+    {{- if $middlewares }}
+    traefik.ingress.kubernetes.io/router.middlewares: {{ join "," $middlewares | quote }}
+    {{- end }}
 spec:
   ingressClassName: {{ .Values.ingress.className }}
   tls:

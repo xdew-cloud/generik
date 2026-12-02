@@ -1,0 +1,8 @@
+# Middlewares on the main Ingress: a name of the namespace, one written as Traefik reads it, and a path of the main host.
+name: wiki
+ingress:
+  host: wiki.example.org
+  extraPaths: [{path: /static, service: assets, port: 80}]
+  middlewares: [auth-proxy-errors, auth-proxy, other-ns-limit@kubernetescrd]
+deployments:
+  - image: {repository: ghcr.io/example/wiki, tag: 1.0.0}

@@ -67,6 +67,11 @@ ingress:
   # Paths of the main host routed to another Service before "/": [{path, service, port}]. `service` is the `name` of
   # an entry of `deployments`, or the name of any other Service.
   extraPaths: []
+  # Traefik Middlewares of the main Ingress, in the order they run, for an app behind a forward-auth proxy for example.
+  # A name is a Middleware of the app's namespace; a name with an @ is written as Traefik reads it
+  # (<namespace>-<name>@kubernetescrd, or <name>@file). They apply to every path of the main Ingress, extraPaths
+  # included, and not to the Ingresses of the extra hosts that have a middleware of their own.
+  middlewares: []
 
 # Cloudflare DNS record (cloudflare-operator) for each host.
 dns:

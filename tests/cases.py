@@ -125,6 +125,16 @@ check("the pod mounts the claim, with its subPath, and a volume that is not a cl
       and cspec["containers"][0]["volumeMounts"] == [{"name": "data", "mountPath": "/cache", "subPath": "docs"}, {"name": "tmp", "mountPath": "/tmp"}]
       and "imagePullSecrets" not in cspec)
 
+m = render("middlewares")
+check("a middleware is a Middleware of the namespace of the release, or written as is when it has an @, in the order given",
+      m[("Ingress", "wiki")]["metadata"]["annotations"]["traefik.ingress.kubernetes.io/router.middlewares"]
+      == "ns-auth-proxy-errors@kubernetescrd,ns-auth-proxy@kubernetescrd,other-ns-limit@kubernetescrd")
+check("the middlewares are on the one Ingress of the app, which keeps its paths",
+      sorted(k[1] for k in m if k[0] == "Ingress") == ["wiki"]
+      and [p["path"] for p in m[("Ingress", "wiki")]["spec"]["rules"][0]["http"]["paths"]] == ["/static", "/"])
+check("an app with no middleware has no middlewares annotation",
+      "traefik.ingress.kubernetes.io/router.middlewares" not in c[("Ingress", "jobs")]["metadata"]["annotations"])
+
 b = render("secretenv")
 env = b[("Deployment", "bridge")]["spec"]["template"]["spec"]["containers"][0]["env"]
 check("env passes a key of another Secret, optional, and keeps the order",
