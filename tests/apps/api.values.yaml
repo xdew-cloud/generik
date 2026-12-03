@@ -12,6 +12,15 @@ rbac:
   - apiGroups: [xdew.cloud]
     resources: [organizations, projects, workspaces, apps]
     verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: [xdew.cloud]
+    resources: [versions]
+    verbs: [get, list, create, delete]
+  - apiGroups: [xdew.cloud]
+    resources: [versions/status]
+    verbs: [get, patch]
+  - apiGroups: [xdew.cloud]
+    resources: [forges]
+    verbs: [get, list, create, update, delete]
   - apiGroups: [storage.xdew.cloud]
     resources: [disks]
     verbs: [get, list, watch, create, update, patch, delete]
@@ -48,6 +57,9 @@ rbac:
   - apiGroups: [apps]
     resources: [replicasets, statefulsets, daemonsets]
     verbs: [get, list]
+  - apiGroups: [apps]
+    resources: [deployments, statefulsets, daemonsets]
+    verbs: [patch]
   - apiGroups: [batch]
     resources: [jobs]
     verbs: [get, list]
@@ -78,11 +90,11 @@ oauth2:
   clientSecretEnv: HYDRA_API_CLIENT_SECRET
 dns: {target: origin.xdew.cloud, proxied: true}
 deployments:
-- image: {repository: ghcr.io/xdew-cloud/api, tag: 3.5.0}
+- image: {repository: ghcr.io/xdew-cloud/api, tag: 3.10.0}
   service: {port: 3000}
   resources:
-    requests: {cpu: 50m, memory: 128Mi}
-    limits: {memory: 256Mi}
+    requests: {cpu: 50m, memory: 256Mi}
+    limits: {memory: 1Gi}
   env:
   - {name: NODE_ENV, value: production}
   - {name: HYDRA_ADMIN_URL, value: 'http://hydra-admin.system-identity-apps.svc.cluster.local:4445'}
