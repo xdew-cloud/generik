@@ -49,7 +49,7 @@ The complete values of the nine apps are in [tests/apps](tests/apps).
 | `ingress.className`, `ingress.clusterIssuer` | `traefik`, `xdew-cloudflare` | |
 | `dns.enabled`, `dns.target`, `dns.proxied` | `true`, `origin.xdew.cloud`, `true` | |
 | `oauth2.enabled` | `false` | Creates the `OAuth2Client`; its id and secret are added to the `env` of the first entry from `<name>-client-secrets` |
-| `oauth2.clientName`, `audience`, `scope`, `redirectPaths` | | Redirect URIs are `https://<ingress.host><path>`; an empty `scope` or `redirectPaths` leaves it out |
+| `oauth2.clientName`, `audience`, `scope`, `redirectPaths` | | Redirect URIs are `https://<ingress.host><path>`. `scope` is a space-separated string, written to the client as `scopeArray` (the `scope` field is deprecated by the controller of Hydra). An empty `scope` or `redirectPaths` leaves it out |
 | `oauth2.grantTypes`, `responseTypes` | `[authorization_code, refresh_token]`, `[code]` | A web login. A service that calls other services: `grantTypes: [client_credentials]`, `responseTypes: []`, `redirectPaths: []` |
 | `oauth2.tokenEndpointAuthMethod` | `client_secret_basic` | Or `client_secret_post`, `private_key_jwt`, `none` |
 | `oauth2.clientIdEnv`, `clientSecretEnv` | `CLIENT_ID`, `CLIENT_SECRET` | The variables of the container that carry them |
