@@ -210,4 +210,26 @@ refused("the flat shape of generik 0.1 (image at the top)", flat, "image")
 refused("an entry's own image with no tag", other_without_tag, "tag")
 refused("a claim with no size", claim_without_size, "size")
 
+
+def oauth2_client(scope=None):
+    """The OAuth2Client of the console test app, with oauth2.scope replaced when `scope` is given."""
+    values = yaml.safe_load(open(f"{HERE}/apps/console.values.yaml"))
+    if scope is not None:
+        values["oauth2"]["scope"] = scope
+    with tempfile.NamedTemporaryFile("w", suffix=".yaml") as f:
+        yaml.safe_dump(values, f)
+        f.flush()
+        out = helm(f.name)
+    if out.returncode:
+        sys.exit(out.stderr)
+    return next(d for d in yaml.safe_load_all(out.stdout) if d and d["kind"] == "OAuth2Client")["spec"]
+
+
+default_scope = oauth2_client()
+check("the scope string becomes scopeArray, without the deprecated scope",
+      default_scope.get("scopeArray") == ["openid", "email", "profile", "groups", "offline_access"] and "scope" not in default_scope)
+check("extra spaces in the scope string make no empty entry",
+      oauth2_client("  openid   email ").get("scopeArray") == ["openid", "email"])
+check("an empty scope leaves scopeArray out", "scopeArray" not in oauth2_client("") and "scope" not in oauth2_client(""))
+
 sys.exit(1 if failed else 0)
