@@ -232,4 +232,39 @@ check("extra spaces in the scope string make no empty entry",
       oauth2_client("  openid   email ").get("scopeArray") == ["openid", "email"])
 check("an empty scope leaves scopeArray out", "scopeArray" not in oauth2_client("") and "scope" not in oauth2_client(""))
 
+
+def pre_stop(**sleeps):
+    """The preStop of each Deployment of the `deployments` case, with preStopSleep set on the entries named in `sleeps`
+    (the unnamed first entry is `app`)."""
+    values = yaml.safe_load(open(f"{HERE}/cases/deployments.values.yaml"))
+    for entry in values["deployments"]:
+        name = entry.get("name", "app")
+        if name in sleeps:
+            entry["preStopSleep"] = sleeps[name]
+    with tempfile.NamedTemporaryFile("w", suffix=".yaml") as f:
+        yaml.safe_dump(values, f)
+        f.flush()
+        out = helm(f.name)
+    if out.returncode:
+        sys.exit(out.stderr)
+    return {d["metadata"]["name"]: d["spec"]["template"]["spec"]["containers"][0].get("lifecycle")
+            for d in yaml.safe_load_all(out.stdout) if d and d["kind"] == "Deployment"}
+
+
+sleep5 = {"preStop": {"sleep": {"seconds": 5}}}
+check("every Deployment waits 5 s before it stops, Recreate included",
+      pre_stop() == {"jobs": sleep5, "jobs-worker": sleep5, "jobs-queue": sleep5, "jobs-internal": sleep5})
+check("preStopSleep sets the wait of its entry only",
+      pre_stop(worker=12) == {"jobs": sleep5, "jobs-worker": {"preStop": {"sleep": {"seconds": 12}}}, "jobs-queue": sleep5, "jobs-internal": sleep5})
+check("preStopSleep 0 or null removes the wait",
+      pre_stop(app=0, queue=None) == {"jobs": None, "jobs-worker": sleep5, "jobs-queue": None, "jobs-internal": sleep5})
+
+
+def long_sleep(v):
+    v["deployments"][0]["preStopSleep"] = 30
+    return v
+
+
+refused("a preStopSleep past the 30 s grace period", long_sleep, "preStopSleep")
+
 sys.exit(1 if failed else 0)
