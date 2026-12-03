@@ -73,6 +73,7 @@ The complete values of the nine apps are in [tests/apps](tests/apps).
 | `command`, `args` | `[]` | What the container runs instead of its image's entrypoint |
 | `podSecurityContext` | `{}` | `fsGroup`... |
 | `probes.readiness`, `probes.liveness` | 10 s / 15 s delay, 5 s timeout | TCP probes on `portName`. Every key is passed as is; `null` removes a default |
+| `preStopSleep` | `5` | Seconds the container still serves once Kubernetes asks it to stop (`lifecycle.preStop.sleep`), while Traefik drops its address: it applies a change at most every 2 s, and a request sent to a stopped pod gets a 502 during a rollout. `0` or `null` for none; at most 25, under the 30 s grace period |
 | `resources` | 25m / 128Mi, limit 256Mi | |
 | `env` | `[]` | Kubernetes syntax (`name` + `value`, or `valueFrom`, see Settings from another Secret) |
 | `secrets` | `false` | `true`: the container reads the Secret `<app>-secrets` (`envFrom`) |
