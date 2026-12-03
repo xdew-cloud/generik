@@ -29,6 +29,9 @@ EXPECTED = {
     ("login", "Ingress", "login"): {
         ".spec.rules[0].http.paths[4].backend.service.port.number": "the old chart addresses its own Service by port number 80, generik by the port name http: the same port",
         ".spec.rules[0].http.paths[4].backend.service.port.name": "see port.number"},
+    **{(app, "OAuth2Client", app): {
+        ".spec.scope": "the old chart writes the scope string, which the controller of Hydra deprecates",
+        ".spec.scopeArray": "generik writes the same scopes as scopeArray"} for app in ("account", "console", "docs", "explore")},
 }
 
 def render(args):

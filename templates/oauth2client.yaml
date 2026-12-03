@@ -14,8 +14,10 @@ spec:
   responseTypes:
     {{- toYaml . | nindent 4 }}
   {{- end }}
-  {{- with .Values.oauth2.scope }}
-  scope: {{ . | quote }}
+  {{- /* oauth2.scope stays a space-separated string; the controller of Hydra deprecates `scope` for `scopeArray`. */}}
+  {{- with .Values.oauth2.scope | trim | splitList " " | compact }}
+  scopeArray:
+    {{- toYaml . | nindent 4 }}
   {{- end }}
   {{- if .Values.oauth2.audience }}
   audience:
