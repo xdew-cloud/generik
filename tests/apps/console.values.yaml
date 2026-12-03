@@ -19,7 +19,7 @@ oauth2:
     - /api/auth/callback/ory-hydra
     - /api/auth/callback/hydra
 deployments:
-  - image: {repository: ghcr.io/xdew-cloud/console, tag: 4.4.3}
+  - image: {repository: ghcr.io/xdew-cloud/console, tag: 4.8.0}
     secrets: true
     env:
       - {name: API_URL, value: "http://api:3000"}
