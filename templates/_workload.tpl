@@ -97,6 +97,12 @@ spec:
             tcpSocket:
               port: {{ $d.portName }}
             {{- toYaml $d.probes.liveness | nindent 12 }}
+          {{- with $d.preStopSleep }}
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: {{ . | int }}
+          {{- end }}
           {{- with $d.volumeMounts }}
           volumeMounts:
             {{- toYaml . | nindent 12 }}

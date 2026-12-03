@@ -34,6 +34,11 @@ EXPECTED = {
         ".spec.scopeArray": "generik writes the same scopes as scopeArray"} for app in ("account", "console", "docs", "explore")},
 }
 
+# (kind, path) -> reason, accepted for every app.
+EXPECTED_EVERYWHERE = {
+    ("Deployment", ".spec.template.spec.containers[0].lifecycle"): "generik waits preStopSleep (5 s) before a container stops, so that Traefik drops its address first",
+}
+
 def render(args):
     out = subprocess.run(["helm", "template"] + args, capture_output=True, text=True)
     if out.returncode:
@@ -74,7 +79,7 @@ def main():
                     report.append(f"  {key[0]}/{key[1]}: only in {'old chart' if key in old else 'generik'}")
                 continue
             for path, why, x, y in diff(strip(old[key]), strip(new[key])):
-                if path in exp: continue
+                if path in exp or (key[0], path) in EXPECTED_EVERYWHERE: continue
                 report.append(f"  {key[0]}/{key[1]}{path}: {why}  old={json.dumps(x)[:70]} new={json.dumps(y)[:70]}")
         print(f"{app:8} {len(old):2} objects (old) / {len(new):2} (generik): " + ("identical apart from the expected differences" if not report else f"{len(report)} difference(s)"))
         for line in report: print(line)

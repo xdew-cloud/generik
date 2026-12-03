@@ -9,7 +9,7 @@
   component (app.kubernetes.io/component, "" for an app alone), selectByComponent (the selector holds the component:
   true for a named entry; the unnamed one is selected by the name of the app alone, as it always was), serviceAccount,
   secrets, env, image {repository, tag, pullPolicy}, imagePullSecret, replicas, port, portName, service {enabled, port},
-  strategy, probes {readiness, liveness}, resources, podSecurityContext, command, args, volumes and volumeMounts (in
+  strategy, probes {readiness, liveness}, preStopSleep (seconds, 0 for none), resources, podSecurityContext, command, args, volumes and volumeMounts (in
   Kubernetes syntax) and claims [{name, size, storageClass, accessModes, volume}], the PersistentVolumeClaims the
   chart renders for the entry.
 */ -}}
@@ -82,6 +82,13 @@
 {{- $_ := set $probes $kind $p -}}
 {{- end -}}
 
+{{- /* Seconds the container still serves once Kubernetes asks it to stop, while Traefik drops its address (it applies
+       a change at most every 2 s): without them a request can reach a stopped pod and get a 502. null or 0: none. */ -}}
+{{- $preStopSleep := 5 -}}
+{{- if hasKey $d "preStopSleep" -}}
+{{- $preStopSleep = get $d "preStopSleep" | default 0 -}}
+{{- end -}}
+
 {{- /* A volume is a Kubernetes volume with, besides, mountPath (and subPath, readOnly) for its mount and claim for a
        PersistentVolumeClaim that this chart renders and keeps. */ -}}
 {{- $volumes := list -}}
@@ -132,6 +139,7 @@
     "service" (dict "enabled" (dig "service" "enabled" true $d) "port" (dig "service" "port" 80 $d))
     "strategy" (dig "strategy" dict $d)
     "probes" $probes
+    "preStopSleep" $preStopSleep
     "resources" (dict "requests" (dict "cpu" (dig "resources" "requests" "cpu" "25m" $d) "memory" (dig "resources" "requests" "memory" "128Mi" $d)) "limits" (dict "memory" (dig "resources" "limits" "memory" "256Mi" $d)))
     "podSecurityContext" (dig "podSecurityContext" dict $d)
     "command" (dig "command" list $d)

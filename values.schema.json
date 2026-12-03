@@ -416,6 +416,14 @@
         "probes": {
           "$ref": "#/definitions/probes"
         },
+        "preStopSleep": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 25
+        },
         "resources": {
           "$ref": "#/definitions/resources"
         },
