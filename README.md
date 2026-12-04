@@ -72,11 +72,13 @@ The complete values of the nine apps are in [tests/apps](tests/apps).
 | `strategy` | `{}` | `type` (`RollingUpdate`, the default, or `Recreate`), and `maxUnavailable` and `maxSurge` of the rolling update |
 | `command`, `args` | `[]` | What the container runs instead of its image's entrypoint |
 | `podSecurityContext` | `{}` | `fsGroup`... |
+| `securityContext` | `{}` | The container's: `readOnlyRootFilesystem`, `capabilities`... |
+| `enableServiceLinks` | the Kubernetes default (`true`) | `false` keeps Kubernetes from adding `<SERVICE>_PORT`, `<SERVICE>_SERVICE_HOST`... of every Service of the namespace to the environment, which can collide with a variable the app reads (a Service `krakend` gives `KRAKEND_PORT=tcp://...`) |
 | `probes.readiness`, `probes.liveness` | 10 s / 15 s delay, 5 s timeout | TCP probes on `portName`, unless the probe names its own handler (`httpGet`, `exec`, `grpc`): an `httpGet` with no `port` gets `portName`. Every key is passed as is; `null` removes a default. A probe set to `false` (or `null`) is removed |
 | `preStopSleep` | `5` | Seconds the container still serves once Kubernetes asks it to stop (`lifecycle.preStop.sleep`), while Traefik drops its address: it applies a change at most every 2 s, and a request sent to a stopped pod gets a 502 during a rollout. `0` or `null` for none; at most 25, under the 30 s grace period |
 | `resources` | 25m / 128Mi, limit 256Mi | |
 | `env` | `[]` | Kubernetes syntax (`name` + `value`, or `valueFrom`, see Settings from another Secret) |
-| `secrets` | `false` | `true`: the container reads the Secret `<app>-secrets` (`envFrom`) |
+| `secrets` | `false` | `true`: the container reads the Secret `<app>-secrets` (`envFrom`). A name: it reads that Secret, for an app whose entries each have their own |
 | `volumes` | `[]` | See Volumes |
 
 The pods and the Service of the app also carry `app.kubernetes.io/component: web` when there are several entries, so that its Service does not select the pods of the others; its Deployment keeps the name of the app as its only selector. An entry with a name is selected by the name of the app and its own name. A Deployment's selector cannot be changed afterwards, so an app that moves here from another chart keeps its selectors: check them in the parity test.

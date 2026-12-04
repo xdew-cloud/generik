@@ -36,6 +36,8 @@ name: ""
 #   strategy             {type [RollingUpdate] or Recreate (a ReadWriteOnce volume), maxUnavailable, maxSurge}
 #   command, args        what the container runs instead of its image's entrypoint
 #   podSecurityContext   fsGroup...
+#   securityContext      of the container: readOnlyRootFilesystem, capabilities...
+#   enableServiceLinks   [the Kubernetes default, true] false: no <SERVICE>_PORT... variables in the environment
 #   probes               {readiness: {initialDelaySeconds [10], timeoutSeconds [5]}, liveness: {[15], [5]}}: TCP
 #                        probes on portName, unless a probe names its own handler (httpGet, exec, grpc; an httpGet
 #                        with no port gets portName); every key is passed as is; a key set to null removes its
@@ -45,8 +47,8 @@ name: ""
 #   resources            {requests: {cpu [25m], memory [128Mi]}, limits: {memory [256Mi]}}
 #   env                  Kubernetes syntax (name + value, or name + valueFrom); the first entry gets the OAuth2
 #                        client's id and secret when oauth2.enabled is true
-#   secrets              [false] true: the container reads the Secret <name>-secrets (envFrom). The SopsSecret itself
-#                        is not part of this chart: it is a file next to the App
+#   secrets              [false] true: the container reads the Secret <name>-secrets (envFrom); a name: it reads
+#                        that Secret. The SopsSecret itself is not part of this chart: it is a file next to the App
 #   volumes              Kubernetes volumes, with `mountPath` (and `subPath`, `readOnly`) for the mount, and `claim`
 #                        {name [<object>-<volume>], size, storageClass, accessModes [ReadWriteOnce]} for a
 #                        PersistentVolumeClaim that this chart renders and keeps (see the README)
