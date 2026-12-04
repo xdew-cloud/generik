@@ -1,0 +1,19 @@
+# Each entry reads a Secret named after it rather than <app>-secrets, the app turns the service links off, and the
+# worker runs with a locked-down container.
+name: shop
+ingress: {host: shop.example.org}
+deployments:
+  - image: {repository: ghcr.io/example/shop-web, tag: 1.0.0}
+    secrets: shop-web-secrets
+    enableServiceLinks: false
+  - name: api
+    image: {repository: ghcr.io/example/shop-api, tag: 1.0.0}
+    secrets: shop-api-secrets
+    enableServiceLinks: true
+  - name: worker
+    secrets: true
+    podSecurityContext: {runAsNonRoot: true, runAsUser: 10001}
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities: {drop: [ALL]}
