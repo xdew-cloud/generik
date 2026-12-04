@@ -9,7 +9,8 @@
   component (app.kubernetes.io/component, "" for an app alone), selectByComponent (the selector holds the component:
   true for a named entry; the unnamed one is selected by the name of the app alone, as it always was), serviceAccount,
   secrets (the name of the Secret read with envFrom, "" for none), enableServiceLinks (null: the Kubernetes default),
-  securityContext (of the container), env, image {repository, tag, pullPolicy}, imagePullSecret, replicas, port, portName, service {enabled, port},
+  securityContext (of the container), initContainers [{name, image, command, args, env, resources, securityContext}],
+  env, image {repository, tag, pullPolicy}, imagePullSecret, replicas, port, portName, service {enabled, port},
   strategy, probes {readiness, liveness}, preStopSleep (seconds, 0 for none), resources, podSecurityContext, command, args, volumes and volumeMounts (in
   Kubernetes syntax) and claims [{name, size, storageClass, accessModes, volume}], the PersistentVolumeClaims the
   chart renders for the entry.
@@ -165,6 +166,25 @@
 {{- $secrets = ternary (printf "%s-secrets" $app) "" $secrets -}}
 {{- end -}}
 
+{{- $resources := dict "requests" (dict "cpu" (dig "resources" "requests" "cpu" "25m" $d) "memory" (dig "resources" "requests" "memory" "128Mi" $d)) "limits" (dict "memory" (dig "resources" "limits" "memory" "256Mi" $d)) -}}
+{{- $securityContext := dig "securityContext" dict $d -}}
+
+{{- /* An init container runs before the container, to its end (migrations...). It takes the image, the env, the
+       Secret, the resources and the securityContext of its entry, unless it gives its own: a namespace LimitRange
+       would otherwise give it a default that may be too small. */ -}}
+{{- $inits := list -}}
+{{- range $c := (dig "initContainers" list $d) -}}
+{{- if eq $c.name ($name | default $app) -}}
+{{- fail (printf "deployments: the init container %q of the entry %q has the name of its container" $c.name $object) -}}
+{{- end -}}
+{{- $cImage := $image -}}
+{{- if hasKey $c "image" -}}
+{{- $cImage = dict "repository" $c.image.repository "tag" $c.image.tag "pullPolicy" (dig "pullPolicy" "Always" $c.image) -}}
+{{- end -}}
+{{- $cResources := dict "requests" (dict "cpu" (dig "resources" "requests" "cpu" $resources.requests.cpu $c) "memory" (dig "resources" "requests" "memory" $resources.requests.memory $c)) "limits" (dict "memory" (dig "resources" "limits" "memory" $resources.limits.memory $c)) -}}
+{{- $inits = append $inits (dict "name" $c.name "image" $cImage "command" (dig "command" list $c) "args" (dig "args" list $c) "env" (dig "env" $env $c) "resources" $cResources "securityContext" (dig "securityContext" $securityContext $c)) -}}
+{{- end -}}
+
 {{- $out = append $out (dict
     "name" $name
     "object" $object
@@ -174,7 +194,8 @@
     "serviceAccount" (and (eq $i 0) $.Values.serviceAccount.create)
     "secrets" $secrets
     "enableServiceLinks" (dig "enableServiceLinks" nil $d)
-    "securityContext" (dig "securityContext" dict $d)
+    "securityContext" $securityContext
+    "initContainers" $inits
     "env" $env
     "image" $image
     "imagePullSecret" $pullSecret
@@ -185,7 +206,7 @@
     "strategy" (dig "strategy" dict $d)
     "probes" $probes
     "preStopSleep" $preStopSleep
-    "resources" (dict "requests" (dict "cpu" (dig "resources" "requests" "cpu" "25m" $d) "memory" (dig "resources" "requests" "memory" "128Mi" $d)) "limits" (dict "memory" (dig "resources" "limits" "memory" "256Mi" $d)))
+    "resources" $resources
     "podSecurityContext" (dig "podSecurityContext" dict $d)
     "command" (dig "command" list $d)
     "args" (dig "args" list $d)
