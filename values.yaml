@@ -30,13 +30,16 @@ name: ""
 #                        the first entry's. The tag is explicit, there is no chart appVersion to fall back on.
 #   imagePullSecret      [pull-secret] name of an existing dockerconfigjson Secret; "" for a public image; the
 #                        others take the first entry's
-#   replicas [1], port [3000], portName [http]   the port of the container and its name
+#   replicas [1], port [3000], portName [http]   the port of the container and its name; port: null for an entry
+#                        that serves nothing (a worker), with service.enabled false and no TCP probe
 #   service              {enabled [true], port [80]} the Service of the entry, which targets portName
 #   strategy             {type [RollingUpdate] or Recreate (a ReadWriteOnce volume), maxUnavailable, maxSurge}
 #   command, args        what the container runs instead of its image's entrypoint
 #   podSecurityContext   fsGroup...
 #   probes               {readiness: {initialDelaySeconds [10], timeoutSeconds [5]}, liveness: {[15], [5]}}: TCP
-#                        probes on portName; every key is passed as is; a key set to null removes its default
+#                        probes on portName, unless a probe names its own handler (httpGet, exec, grpc; an httpGet
+#                        with no port gets portName); every key is passed as is; a key set to null removes its
+#                        default; a probe set to false or null is removed
 #   preStopSleep         [5] seconds the container still serves once asked to stop, while Traefik drops its address
 #                        (a request would otherwise get a 502 during a rollout); 0 or null for none, at most 25
 #   resources            {requests: {cpu [25m], memory [128Mi]}, limits: {memory [256Mi]}}

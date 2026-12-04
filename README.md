@@ -67,12 +67,12 @@ The complete values of the nine apps are in [tests/apps](tests/apps).
 | `name` | none | See above |
 | `image.repository`, `image.tag`, `image.pullPolicy` | required on the first; `pullPolicy` `Always` | The tag is explicit; there is no appVersion fallback. An entry that has an `image` takes it whole, the others take the first's |
 | `imagePullSecret` | `pull-secret` | Existing dockerconfigjson Secret; empty for a public image; the others take the first's |
-| `replicas`, `port`, `portName` | `1`, `3000`, `http` | The port of the container and its name |
+| `replicas`, `port`, `portName` | `1`, `3000`, `http` | The port of the container and its name. `port: null` for an entry that serves nothing (a worker): it then needs `service: {enabled: false}` and probes with a handler of their own, or none |
 | `service.enabled`, `service.port` | `true`, `80` | The Service of the entry, which targets `portName` |
 | `strategy` | `{}` | `type` (`RollingUpdate`, the default, or `Recreate`), and `maxUnavailable` and `maxSurge` of the rolling update |
 | `command`, `args` | `[]` | What the container runs instead of its image's entrypoint |
 | `podSecurityContext` | `{}` | `fsGroup`... |
-| `probes.readiness`, `probes.liveness` | 10 s / 15 s delay, 5 s timeout | TCP probes on `portName`. Every key is passed as is; `null` removes a default |
+| `probes.readiness`, `probes.liveness` | 10 s / 15 s delay, 5 s timeout | TCP probes on `portName`, unless the probe names its own handler (`httpGet`, `exec`, `grpc`): an `httpGet` with no `port` gets `portName`. Every key is passed as is; `null` removes a default. A probe set to `false` (or `null`) is removed |
 | `preStopSleep` | `5` | Seconds the container still serves once Kubernetes asks it to stop (`lifecycle.preStop.sleep`), while Traefik drops its address: it applies a change at most every 2 s, and a request sent to a stopped pod gets a 502 during a rollout. `0` or `null` for none; at most 25, under the 30 s grace period |
 | `resources` | 25m / 128Mi, limit 256Mi | |
 | `env` | `[]` | Kubernetes syntax (`name` + `value`, or `valueFrom`, see Settings from another Secret) |
