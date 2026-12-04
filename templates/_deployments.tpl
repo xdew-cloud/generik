@@ -8,7 +8,8 @@
   What every object holds: name (as written, or ""), object (the name of the Deployment and of its Service), container,
   component (app.kubernetes.io/component, "" for an app alone), selectByComponent (the selector holds the component:
   true for a named entry; the unnamed one is selected by the name of the app alone, as it always was), serviceAccount,
-  secrets, env, image {repository, tag, pullPolicy}, imagePullSecret, replicas, port, portName, service {enabled, port},
+  secrets (the name of the Secret read with envFrom, "" for none), enableServiceLinks (null: the Kubernetes default),
+  securityContext (of the container), env, image {repository, tag, pullPolicy}, imagePullSecret, replicas, port, portName, service {enabled, port},
   strategy, probes {readiness, liveness}, preStopSleep (seconds, 0 for none), resources, podSecurityContext, command, args, volumes and volumeMounts (in
   Kubernetes syntax) and claims [{name, size, storageClass, accessModes, volume}], the PersistentVolumeClaims the
   chart renders for the entry.
@@ -158,6 +159,12 @@
 {{- end -}}
 {{- end -}}
 
+{{- /* secrets: true reads <app>-secrets, a string names the Secret. */ -}}
+{{- $secrets := dig "secrets" false $d -}}
+{{- if kindIs "bool" $secrets -}}
+{{- $secrets = ternary (printf "%s-secrets" $app) "" $secrets -}}
+{{- end -}}
+
 {{- $out = append $out (dict
     "name" $name
     "object" $object
@@ -165,7 +172,9 @@
     "component" $component
     "selectByComponent" (ne $name "")
     "serviceAccount" (and (eq $i 0) $.Values.serviceAccount.create)
-    "secrets" (dig "secrets" false $d)
+    "secrets" $secrets
+    "enableServiceLinks" (dig "enableServiceLinks" nil $d)
+    "securityContext" (dig "securityContext" dict $d)
     "env" $env
     "image" $image
     "imagePullSecret" $pullSecret

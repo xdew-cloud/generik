@@ -453,7 +453,15 @@
           "$ref": "#/definitions/env"
         },
         "secrets": {
-          "type": "boolean"
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "string",
+              "pattern": "^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$"
+            }
+          ]
         },
         "command": {
           "$ref": "#/definitions/strings"
@@ -463,6 +471,12 @@
         },
         "podSecurityContext": {
           "type": "object"
+        },
+        "securityContext": {
+          "type": "object"
+        },
+        "enableServiceLinks": {
+          "type": "boolean"
         },
         "volumes": {
           "type": "array",
