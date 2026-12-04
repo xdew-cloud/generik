@@ -65,7 +65,7 @@
 
 {{- /* The client of the app is the first entry's. */ -}}
 {{- $env := dig "env" list $d -}}
-{{- if and (eq $i 0) $.Values.oauth2.enabled -}}
+{{- if and (eq $i 0) $.Values.oauth2.enabled $.Values.oauth2.injectEnv -}}
 {{- $secret := printf "%s-client-secrets" $app -}}
 {{- $env = concat $env (list (dict "name" $.Values.oauth2.clientIdEnv "valueFrom" (dict "secretKeyRef" (dict "name" $secret "key" "CLIENT_ID"))) (dict "name" $.Values.oauth2.clientSecretEnv "valueFrom" (dict "secretKeyRef" (dict "name" $secret "key" "CLIENT_SECRET")))) -}}
 {{- end -}}

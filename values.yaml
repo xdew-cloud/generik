@@ -109,3 +109,15 @@ oauth2:
   # Redirect URIs are https://<ingress.host><path>.
   redirectPaths:
     - /api/auth/callback/hydra
+  # Where Hydra may send the browser back after a sign-out, https://<ingress.host><path> too: [/] for an app that
+  # passes post_logout_redirect_uri.
+  postLogoutRedirectPaths: []
+  # The admin API of the Hydra that registers the client ({url, port, endpoint}), when it is not the one the controller
+  # that picks the client up is set for.
+  hydraAdmin: {}
+  # false: the first entry does not get clientIdEnv and clientSecretEnv; the entries that need the credentials read
+  # <name>-client-secrets themselves (with valueFrom).
+  injectEnv: true
+  # More clients of the app: [{name, ...}], each an OAuth2Client <name>-<client name> with its credentials in
+  # <name>-<client name>-client-secrets, taking every key above it does not give. Read them with valueFrom.
+  extraClients: []

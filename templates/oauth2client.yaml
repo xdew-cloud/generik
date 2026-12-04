@@ -1,35 +1,66 @@
+{{- /*
+  The OAuth2Client of the app (<name>, its credentials in <name>-client-secrets), and one per entry of
+  oauth2.extraClients (<name>-<client>, in <name>-<client>-client-secrets), which takes every key of oauth2 it does
+  not give.
+*/ -}}
 {{- if .Values.oauth2.enabled }}
+{{- $name := include "generik.name" . }}
+{{- $main := omit .Values.oauth2 "enabled" "extraClients" "injectEnv" "clientIdEnv" "clientSecretEnv" }}
+{{- $clients := list (set (deepCopy $main) "object" $name) }}
+{{- /* Key by key, so that an extra client can also clear a key of oauth2 ([] or ""). */}}
+{{- range $extra := .Values.oauth2.extraClients }}
+{{- $c := dict "object" (printf "%s-%s" $name $extra.name) }}
+{{- range $key, $value := $main }}
+{{- $_ := set $c $key (ternary (get $extra $key) $value (hasKey $extra $key)) }}
+{{- end }}
+{{- $clients = append $clients $c }}
+{{- end }}
+{{- range $i, $c := $clients }}
+{{- if $i }}
+---
+{{- end }}
 apiVersion: hydra.ory.sh/v1alpha1
 kind: OAuth2Client
 metadata:
-  name: {{ include "generik.name" . }}
-  namespace: {{ .Release.Namespace }}
+  name: {{ $c.object }}
+  namespace: {{ $.Release.Namespace }}
   labels:
-    {{- include "generik.labels" . | nindent 4 }}
+    {{- include "generik.labels" $ | nindent 4 }}
 spec:
-  clientName: {{ .Values.oauth2.clientName | quote }}
+  clientName: {{ $c.clientName | quote }}
   grantTypes:
-    {{- toYaml .Values.oauth2.grantTypes | nindent 4 }}
-  {{- with .Values.oauth2.responseTypes }}
+    {{- toYaml $c.grantTypes | nindent 4 }}
+  {{- with $c.responseTypes }}
   responseTypes:
     {{- toYaml . | nindent 4 }}
   {{- end }}
   {{- /* oauth2.scope stays a space-separated string; the controller of Hydra deprecates `scope` for `scopeArray`. */}}
-  {{- with .Values.oauth2.scope | trim | splitList " " | compact }}
+  {{- with $c.scope | trim | splitList " " | compact }}
   scopeArray:
     {{- toYaml . | nindent 4 }}
   {{- end }}
-  {{- if .Values.oauth2.audience }}
+  {{- if $c.audience }}
   audience:
-    - {{ .Values.oauth2.audience | quote }}
+    - {{ $c.audience | quote }}
   {{- end }}
-  {{- with .Values.oauth2.redirectPaths }}
+  {{- with $c.redirectPaths }}
   redirectUris:
     {{- range . }}
     - https://{{ $.Values.ingress.host }}{{ . }}
     {{- end }}
   {{- end }}
-  tokenEndpointAuthMethod: {{ .Values.oauth2.tokenEndpointAuthMethod }}
-  secretName: {{ include "generik.name" . }}-client-secrets
+  {{- with $c.postLogoutRedirectPaths }}
+  postLogoutRedirectUris:
+    {{- range . }}
+    - https://{{ $.Values.ingress.host }}{{ . }}
+    {{- end }}
+  {{- end }}
+  tokenEndpointAuthMethod: {{ $c.tokenEndpointAuthMethod }}
+  secretName: {{ $c.object }}-client-secrets
   skipConsent: true
+  {{- with $c.hydraAdmin }}
+  hydraAdmin:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+{{- end }}
 {{- end }}
