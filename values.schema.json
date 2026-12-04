@@ -629,6 +629,12 @@
         "enableServiceLinks": {
           "type": "boolean"
         },
+        "podAnnotations": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
         "volumes": {
           "type": "array",
           "items": {
