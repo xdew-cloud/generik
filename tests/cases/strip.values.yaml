@@ -1,0 +1,14 @@
+# One host: the storefront at /, the API under /api with the prefix stripped (it serves /store at its root), its
+# dashboard under /backoffice as is.
+name: shop
+ingress:
+  host: shop.example.org
+  middlewares: [auth]
+  extraPaths:
+    - {path: /api, service: api, port: 80, stripPrefix: true}
+    - {path: /backoffice, service: api, port: 80}
+deployments:
+  - image: {repository: ghcr.io/example/shop-web, tag: 1.0.0}
+  - name: api
+    image: {repository: ghcr.io/example/shop-api, tag: 1.0.0}
+    port: 9000
