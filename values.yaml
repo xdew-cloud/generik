@@ -41,6 +41,8 @@ name: ""
 #   podSecurityContext   fsGroup...
 #   securityContext      of the container: readOnlyRootFilesystem, capabilities...
 #   enableServiceLinks   [the Kubernetes default, true] false: no <SERVICE>_PORT... variables in the environment
+#   podAnnotations       annotations of the pod; changing one restarts it, e.g. checksum/config: the sha256 of a
+#                        ConfigMap of the App's files that the container reads, which this chart does not render
 #   probes               {readiness: {initialDelaySeconds [10], timeoutSeconds [5]}, liveness: {[15], [5]}}: TCP
 #                        probes on portName, unless a probe names its own handler (httpGet, exec, grpc; an httpGet
 #                        with no port gets portName); every key is passed as is; a key set to null removes its
