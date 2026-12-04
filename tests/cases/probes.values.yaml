@@ -1,0 +1,23 @@
+# An API with HTTP probes (one with a Host header, one on another port), and a worker that serves nothing: no port,
+# no Service, no probe.
+name: api
+ingress: {host: api.example.org}
+deployments:
+  - image: {repository: ghcr.io/example/api, tag: 1.0.0}
+    port: 8080
+    probes:
+      readiness:
+        httpGet: {path: /up, httpHeaders: [{name: Host, value: api.internal}]}
+        initialDelaySeconds: 20
+      liveness:
+        httpGet: {path: /health, port: 9090}
+  - name: worker
+    port: null
+    service: {enabled: false}
+    probes: {readiness: false, liveness: null}
+  - name: cron
+    port: null
+    service: {enabled: false}
+    probes:
+      readiness: false
+      liveness: {exec: {command: [cat, /tmp/alive]}}

@@ -267,6 +267,39 @@ def long_sleep(v):
 
 refused("a preStopSleep past the 30 s grace period", long_sleep, "preStopSleep")
 
+p = render("probes")
+api_c = p[("Deployment", "api")]["spec"]["template"]["spec"]["containers"][0]
+worker_c = p[("Deployment", "api-worker")]["spec"]["template"]["spec"]["containers"][0]
+cron_c = p[("Deployment", "api-cron")]["spec"]["template"]["spec"]["containers"][0]
+check("an httpGet probe replaces the TCP one, gets portName, keeps its headers and the other defaults",
+      api_c["readinessProbe"] == {"httpGet": {"path": "/up", "port": "http", "httpHeaders": [{"name": "Host", "value": "api.internal"}]},
+                                  "initialDelaySeconds": 20, "timeoutSeconds": 5})
+check("an httpGet probe keeps a port of its own", api_c["livenessProbe"]["httpGet"] == {"path": "/health", "port": 9090})
+check("an entry with no port has no port, no Service and, with false or null, no probe",
+      "ports" not in worker_c and "readinessProbe" not in worker_c and "livenessProbe" not in worker_c
+      and ("Service", "api-worker") not in p)
+check("an exec probe needs no port", cron_c["livenessProbe"] == {"exec": {"command": ["cat", "/tmp/alive"]}, "initialDelaySeconds": 15, "timeoutSeconds": 5}
+      and "readinessProbe" not in cron_c)
+
+
+def portless(**entry):
+    def change(v):
+        v["deployments"][1].update({"port": None, **entry})
+        return v
+    return change
+
+
+refused("an entry with no port and a Service", portless(), "has no port and a Service")
+refused("an entry with no port and a TCP probe", portless(service={"enabled": False}), "needs a handler of its own")
+
+
+def two_handlers(v):
+    v["deployments"][0]["probes"] = {"liveness": {"httpGet": {"path": "/"}, "exec": {"command": ["true"]}}}
+    return v
+
+
+refused("a probe with two handlers", two_handlers, "more than one handler")
+
 internal = render("internal")
 check("an app with no host has its Deployment, its Service and its client, and no Ingress or DNS record",
       sorted(internal) == [("Deployment", "worker"), ("OAuth2Client", "worker"), ("Service", "worker")]
