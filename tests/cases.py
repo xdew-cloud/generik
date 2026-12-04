@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render the cases of tests/cases and check what the old charts do not show: several hosts with their own middleware,
-several Deployments (names, selectors, claims), the strategy, settings read from another Secret, and what the chart
-refuses.
+several Deployments (names, selectors, claims), the strategy, settings read from another Secret, an app with no host,
+and what the chart refuses.
 
 usage: cases.py
 """
@@ -266,5 +266,30 @@ def long_sleep(v):
 
 
 refused("a preStopSleep past the 30 s grace period", long_sleep, "preStopSleep")
+
+internal = render("internal")
+check("an app with no host has its Deployment, its Service and its client, and no Ingress or DNS record",
+      sorted(internal) == [("Deployment", "worker"), ("OAuth2Client", "worker"), ("Service", "worker")]
+      and "redirectUris" not in internal[("OAuth2Client", "worker")]["spec"])
+
+
+def without_host(**ingress):
+    def change(v):
+        v["ingress"] = ingress
+        return v
+    return change
+
+
+def redirect_without_host(v):
+    v["ingress"] = {}
+    v["oauth2"] = {"enabled": True, "clientName": "Jobs"}
+    return v
+
+
+refused("an extra path with no host", without_host(extraPaths=[{"path": "/x", "service": "worker", "port": 80}]),
+        "ingress.extraPaths needs ingress.host")
+refused("an extra host with no host", without_host(extraHosts=["www.jobs.example.org"]), "ingress.extraHosts needs ingress.host")
+refused("a middleware with no host", without_host(middlewares=["auth"]), "ingress.middlewares needs ingress.host")
+refused("a redirect URI with no host", redirect_without_host, "oauth2.redirectPaths needs ingress.host")
 
 sys.exit(1 if failed else 0)

@@ -1,0 +1,12 @@
+# A service reached inside the cluster only: no ingress.host, so no Ingress, certificate or DNS record. A client that
+# calls other services (client credentials) has no redirect URI, so it needs no host either.
+name: worker
+oauth2:
+  enabled: true
+  clientName: Worker
+  grantTypes: [client_credentials]
+  responseTypes: []
+  redirectPaths: []
+deployments:
+  - image: {repository: ghcr.io/example/worker, tag: 1.0.0}
+    port: 8080
