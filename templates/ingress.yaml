@@ -1,3 +1,4 @@
+{{- if .Values.ingress.host }}
 {{- $name := include "generik.name" . }}
 {{- $hosts := include "generik.sharedHosts" . | fromJsonArray }}
 {{- /* The app is the first entry. A path names the entry that serves it (by its `name`), or any other Service as written. */ -}}
@@ -56,3 +57,4 @@ spec:
                 port:
                   name: {{ $main.portName }}
     {{- end }}
+{{- end }}

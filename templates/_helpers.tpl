@@ -21,6 +21,21 @@ app.kubernetes.io/version: {{ .version | quote }}
 app.kubernetes.io/managed-by: {{ .root.Release.Service }}
 {{- end }}
 
+{{- /* An app with no ingress.host is reached inside the cluster only: no Ingress, certificate or DNS record. What only
+       makes sense with a host is refused rather than dropped without a word. */ -}}
+{{- define "generik.checkIngress" -}}
+{{- if not .Values.ingress.host -}}
+{{- range $key := list "extraHosts" "extraPaths" "middlewares" -}}
+{{- if get $.Values.ingress $key -}}
+{{- fail (printf "ingress.%s needs ingress.host: an app with no host has no Ingress" $key) -}}
+{{- end -}}
+{{- end -}}
+{{- if and .Values.oauth2.enabled .Values.oauth2.redirectPaths -}}
+{{- fail "oauth2.redirectPaths needs ingress.host: a redirect URI is https://<ingress.host><path>; a client with no host sets redirectPaths: []" -}}
+{{- end -}}
+{{- end -}}
+{{- end }}
+
 {{- /* Every host of the app, as a JSON list: the main one, then the extra ones (a string, or an object with a host). */ -}}
 {{- define "generik.hosts" -}}
 {{- $hosts := list .Values.ingress.host -}}

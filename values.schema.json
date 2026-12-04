@@ -3,8 +3,7 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "deployments",
-    "ingress"
+    "deployments"
   ],
   "properties": {
     "name": {
@@ -55,13 +54,9 @@
     "ingress": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "host"
-      ],
       "properties": {
         "host": {
-          "type": "string",
-          "minLength": 1
+          "type": "string"
         },
         "extraHosts": {
           "type": "array",

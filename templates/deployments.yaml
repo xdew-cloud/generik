@@ -1,4 +1,5 @@
 {{- /* A Deployment and its Service for each entry of `deployments` (see _deployments.tpl). */ -}}
+{{- include "generik.checkIngress" . }}
 {{- $root := . }}
 {{- range $d := (include "generik.deployments" . | fromJsonArray) }}
 ---
