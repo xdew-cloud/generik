@@ -2,7 +2,7 @@
 
 Generic Helm chart for the web apps of the XDEW platform. One chart replaces the near-identical charts `account`, `console`, `explore`, `login`, `static`, `status`, `www`, `api` and `docs`: an app is a block of values in its `App`.
 
-For each entry of `deployments` it renders a Deployment and a Service; for the app, an Ingress with a TLS certificate, a Cloudflare DNS record per host, and optionally a ServiceAccount with a ClusterRole and an Ory Hydra `OAuth2Client`; for each volume with a `claim`, a PersistentVolumeClaim that nothing prunes. Published as `oci://ghcr.io/xdew-cloud/generik`.
+For each entry of `deployments` it renders a Deployment and a Service; for the app, an Ingress with a TLS certificate and a Cloudflare DNS record per host when it has a host, and optionally a ServiceAccount with a ClusterRole and an Ory Hydra `OAuth2Client`; for each volume with a `claim`, a PersistentVolumeClaim that nothing prunes. Published as `oci://ghcr.io/xdew-cloud/generik`.
 
 ## Use
 
@@ -42,7 +42,7 @@ The complete values of the nine apps are in [tests/apps](tests/apps).
 | `deployments` | required | The Deployments, see Deployments. The first is the app |
 | `serviceAccount.create` | `false` | The ServiceAccount of the first entry |
 | `rbac.clusterRules` | `[]` | Rules of a ClusterRole bound to the ServiceAccount |
-| `ingress.host` | required | |
+| `ingress.host` | none | No host: the app is reached inside the cluster only (its Services), with no Ingress, certificate or DNS record. `extraHosts`, `extraPaths`, `middlewares` and OAuth2 `redirectPaths` need a host and are refused without one |
 | `ingress.extraHosts` | `[]` | A string joins the Ingress of the app (a TLS host, a rule, a DNS record). An object `{host, name, middleware}` gets its own Ingress, certificate and Traefik Middleware: see Several hosts |
 | `ingress.extraPaths` | `[]` | `[{path, service, port}]` of the main host, routed to another Service before `/`. `service` is the `name` of an entry of `deployments`, or any other Service as written |
 | `ingress.middlewares` | `[]` | Traefik Middlewares of the main Ingress, in the order they run: see Middlewares |
@@ -54,7 +54,7 @@ The complete values of the nine apps are in [tests/apps](tests/apps).
 | `oauth2.tokenEndpointAuthMethod` | `client_secret_basic` | Or `client_secret_post`, `private_key_jwt`, `none` |
 | `oauth2.clientIdEnv`, `clientSecretEnv` | `CLIENT_ID`, `CLIENT_SECRET` | The variables of the container that carry them |
 
-`values.schema.json` rejects unknown keys (the flat shape of generik 0.1, with `image` at the top, among them), a first entry with no image, an image with no tag and a missing host.
+`values.schema.json` rejects unknown keys (the flat shape of generik 0.1, with `image` at the top, among them), a first entry with no image and an image with no tag.
 
 ## Deployments
 

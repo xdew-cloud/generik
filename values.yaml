@@ -57,6 +57,8 @@ rbac:
   clusterRules: []
 
 ingress:
+  # Empty: no Ingress, certificate or DNS record, the app is reached inside the cluster only. extraHosts, extraPaths,
+  # middlewares and oauth2.redirectPaths need a host.
   host: ""
   # More hosts for the app. A string joins the Ingress of the app: a TLS host, a rule and a DNS record.
   # An object {host, name, middleware} gets its own Ingress, certificate and Traefik Middleware, for a host that
