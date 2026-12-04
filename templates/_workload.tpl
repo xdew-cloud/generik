@@ -43,6 +43,10 @@ spec:
         {{- with $d.component }}
         app.kubernetes.io/component: {{ . }}
         {{- end }}
+      {{- with $d.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
     spec:
       {{- if $d.serviceAccount }}
       serviceAccountName: {{ include "generik.name" $root }}

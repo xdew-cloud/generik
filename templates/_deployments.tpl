@@ -9,6 +9,7 @@
   component (app.kubernetes.io/component, "" for an app alone), selectByComponent (the selector holds the component:
   true for a named entry; the unnamed one is selected by the name of the app alone, as it always was), serviceAccount,
   secrets (the name of the Secret read with envFrom, "" for none), enableServiceLinks (null: the Kubernetes default),
+  podAnnotations (of the pod template),
   securityContext (of the container), initContainers [{name, image, command, args, env, resources, securityContext}],
   env, image {repository, tag, pullPolicy}, imagePullSecret, replicas, port, portName, service {enabled, port},
   strategy, probes {readiness, liveness}, preStopSleep (seconds, 0 for none), resources, podSecurityContext, command, args, volumes and volumeMounts (in
@@ -194,6 +195,7 @@
     "serviceAccount" (and (eq $i 0) $.Values.serviceAccount.create)
     "secrets" $secrets
     "enableServiceLinks" (dig "enableServiceLinks" nil $d)
+    "podAnnotations" (dig "podAnnotations" dict $d)
     "securityContext" $securityContext
     "initContainers" $inits
     "env" $env
