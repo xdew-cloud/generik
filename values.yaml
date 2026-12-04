@@ -76,8 +76,9 @@ ingress:
   extraHosts: []
   className: traefik
   clusterIssuer: xdew-cloudflare
-  # Paths of the main host routed to another Service before "/": [{path, service, port}]. `service` is the `name` of
-  # an entry of `deployments`, or the name of any other Service.
+  # Paths of the main host routed to another Service before "/": [{path, service, port, stripPrefix}]. `service` is the
+  # `name` of an entry of `deployments`, or the name of any other Service. stripPrefix: true takes the path off before
+  # the request reaches the Service (an Ingress and a Traefik Middleware <name>-strip).
   extraPaths: []
   # Traefik Middlewares of the main Ingress, in the order they run, for an app behind a forward-auth proxy for example.
   # A name is a Middleware of the app's namespace; a name with an @ is written as Traefik reads it

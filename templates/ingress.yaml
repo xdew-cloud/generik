@@ -11,6 +11,16 @@
 {{- $middlewares = append $middlewares (ternary . (printf "%s-%s@kubernetescrd" $.Release.Namespace .) (contains "@" .)) }}
 {{- end }}
 {{- range $entries }}{{- if .name }}{{- $_ := set $objects .name .object }}{{- end }}{{- end }}
+{{- /* A path with stripPrefix gets an Ingress of its own, <name>-strip, with a Middleware that strips it. */ -}}
+{{- $paths := list }}
+{{- $strip := list }}
+{{- range .Values.ingress.extraPaths }}
+{{- if .stripPrefix }}
+{{- $strip = append $strip . }}
+{{- else }}
+{{- $paths = append $paths . }}
+{{- end }}
+{{- end }}
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -39,7 +49,7 @@ spec:
       http:
         paths:
           {{- if eq $i 0 }}
-          {{- range $.Values.ingress.extraPaths }}
+          {{- range $paths }}
           - path: {{ .path }}
             pathType: Prefix
             backend:
@@ -57,4 +67,52 @@ spec:
                 port:
                   name: {{ $main.portName }}
     {{- end }}
+{{- if $strip }}
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: {{ $name }}-strip
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "generik.labels" . | nindent 4 }}
+spec:
+  stripPrefix:
+    prefixes:
+      {{- range $strip }}
+      - {{ .path }}
+      {{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ $name }}-strip
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "generik.labels" . | nindent 4 }}
+  annotations:
+    {{- /* No cert-manager annotation: the certificate of the Ingress of the app covers the host. */}}
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+    traefik.ingress.kubernetes.io/router.middlewares: {{ join "," (append $middlewares (printf "%s-%s-strip@kubernetescrd" .Release.Namespace $name)) | quote }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  tls:
+    - hosts:
+        - {{ .Values.ingress.host }}
+      secretName: {{ $name }}-tls
+  rules:
+    - host: {{ .Values.ingress.host }}
+      http:
+        paths:
+          {{- range $strip }}
+          - path: {{ .path }}
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ get $objects .service | default .service }}
+                port:
+                  number: {{ .port }}
+          {{- end }}
+{{- end }}
 {{- end }}
