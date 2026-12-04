@@ -358,6 +358,20 @@ def post_logout_without_host(v):
 
 refused("an extra client's post-logout redirect with no host", post_logout_without_host, "oauth2.postLogoutRedirectPaths needs ingress.host")
 
+st = render("strip")
+main_paths = [(x["path"], x["backend"]["service"]["name"]) for x in st[("Ingress", "shop")]["spec"]["rules"][0]["http"]["paths"]]
+strip_ingress = st[("Ingress", "shop-strip")]
+check("a path with stripPrefix leaves the Ingress of the app for one of its own",
+      main_paths == [("/backoffice", "shop-api"), ("/", "shop")]
+      and [(x["path"], x["backend"]["service"]["name"]) for x in strip_ingress["spec"]["rules"][0]["http"]["paths"]] == [("/api", "shop-api")])
+check("the Ingress of the stripped paths uses the certificate of the app and runs the app's middlewares, then the strip",
+      strip_ingress["spec"]["tls"] == [{"hosts": ["shop.example.org"], "secretName": "shop-tls"}]
+      and "cert-manager.io/cluster-issuer" not in strip_ingress["metadata"]["annotations"]
+      and strip_ingress["metadata"]["annotations"]["traefik.ingress.kubernetes.io/router.middlewares"] == "ns-auth@kubernetescrd,ns-shop-strip@kubernetescrd"
+      and st[("Middleware", "shop-strip")]["spec"] == {"stripPrefix": {"prefixes": ["/api"]}})
+check("an app with no stripped path has no strip Ingress or Middleware",
+      not [k for k in hosts if k[1].endswith("-strip")])
+
 internal = render("internal")
 check("an app with no host has its Deployment, its Service and its client, and no Ingress or DNS record",
       sorted(internal) == [("Deployment", "worker"), ("OAuth2Client", "worker"), ("Service", "worker")]
