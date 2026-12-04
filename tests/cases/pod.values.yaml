@@ -1,11 +1,13 @@
-# Each entry reads a Secret named after it rather than <app>-secrets, the app turns the service links off, and the
-# worker runs with a locked-down container.
+# Each entry reads a Secret named after it rather than <app>-secrets, the app turns the service links off and restarts
+# when a ConfigMap of its own changes (podAnnotations), and the worker runs with a locked-down container.
 name: shop
 ingress: {host: shop.example.org}
 deployments:
   - image: {repository: ghcr.io/example/shop-web, tag: 1.0.0}
     secrets: shop-web-secrets
     enableServiceLinks: false
+    podAnnotations:
+      checksum/config: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
   - name: api
     image: {repository: ghcr.io/example/shop-api, tag: 1.0.0}
     secrets: shop-api-secrets
