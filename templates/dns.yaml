@@ -1,4 +1,4 @@
-{{- if .Values.dns.enabled }}
+{{- if and .Values.dns.enabled .Values.ingress.host }}
 {{- range $i, $host := (include "generik.hosts" . | fromJsonArray) }}
 {{- if $i }}
 ---
