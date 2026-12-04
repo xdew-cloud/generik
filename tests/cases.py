@@ -332,6 +332,32 @@ def init_named_as_container(v):
 
 refused("an init container with the name of its container", init_named_as_container, "has the name of its container")
 
+cl = render("clients")
+hydra_admin = {"url": "http://hydra-admin.iam.svc.cluster.local", "port": 4445, "endpoint": "/admin/clients"}
+check("the client of the app has its post-logout redirect and its Hydra",
+      cl[("OAuth2Client", "shop")]["spec"]["postLogoutRedirectUris"] == ["https://shop.example.org/"]
+      and cl[("OAuth2Client", "shop")]["spec"]["redirectUris"] == ["https://shop.example.org/auth/callback"]
+      and cl[("OAuth2Client", "shop")]["spec"]["hydraAdmin"] == hydra_admin)
+admin_client = cl[("OAuth2Client", "shop-admin")]["spec"]
+check("an extra client is <app>-<name>, takes what it does not give and clears what it gives empty",
+      admin_client["clientName"] == "Shop - Admin" and admin_client["secretName"] == "shop-admin-client-secrets"
+      and admin_client["redirectUris"] == ["https://shop.example.org/backoffice/login?auth_provider=hydra-admin"]
+      and "postLogoutRedirectUris" not in admin_client and admin_client["grantTypes"] == ["authorization_code"]
+      and admin_client["scopeArray"] == ["openid", "email", "profile"] and admin_client["hydraAdmin"] == hydra_admin)
+check("injectEnv false adds no credentials to the first entry",
+      "env" not in cl[("Deployment", "shop")]["spec"]["template"]["spec"]["containers"][0])
+check("an app with no post-logout redirect and no Hydra of its own writes neither",
+      not {"postLogoutRedirectUris", "hydraAdmin"} & set(oauth2_client()))
+
+
+def post_logout_without_host(v):
+    v["ingress"] = {}
+    v["oauth2"] = {"enabled": True, "clientName": "Jobs", "redirectPaths": [], "extraClients": [{"name": "x", "postLogoutRedirectPaths": ["/"]}]}
+    return v
+
+
+refused("an extra client's post-logout redirect with no host", post_logout_without_host, "oauth2.postLogoutRedirectPaths needs ingress.host")
+
 internal = render("internal")
 check("an app with no host has its Deployment, its Service and its client, and no Ingress or DNS record",
       sorted(internal) == [("Deployment", "worker"), ("OAuth2Client", "worker"), ("Service", "worker")]
