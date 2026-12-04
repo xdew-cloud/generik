@@ -44,7 +44,7 @@ The complete values of the nine apps are in [tests/apps](tests/apps).
 | `rbac.clusterRules` | `[]` | Rules of a ClusterRole bound to the ServiceAccount |
 | `ingress.host` | none | No host: the app is reached inside the cluster only (its Services), with no Ingress, certificate or DNS record. `extraHosts`, `extraPaths`, `middlewares` and OAuth2 `redirectPaths` need a host and are refused without one |
 | `ingress.extraHosts` | `[]` | A string joins the Ingress of the app (a TLS host, a rule, a DNS record). An object `{host, name, middleware}` gets its own Ingress, certificate and Traefik Middleware: see Several hosts |
-| `ingress.extraPaths` | `[]` | `[{path, service, port}]` of the main host, routed to another Service before `/`. `service` is the `name` of an entry of `deployments`, or any other Service as written |
+| `ingress.extraPaths` | `[]` | `[{path, service, port, stripPrefix}]` of the main host, routed to another Service before `/`. `service` is the `name` of an entry of `deployments`, or any other Service as written. `stripPrefix: true` takes the path off before the request reaches the Service (an API served at its root, published under `/api`): those paths get an Ingress `<name>-strip` and a Traefik Middleware of the same name, after the `middlewares` of the app, with the certificate of the app |
 | `ingress.middlewares` | `[]` | Traefik Middlewares of the main Ingress, in the order they run: see Middlewares |
 | `ingress.className`, `ingress.clusterIssuer` | `traefik`, `xdew-cloudflare` | |
 | `dns.enabled`, `dns.target`, `dns.proxied` | `true`, `origin.xdew.cloud`, `true` | |
