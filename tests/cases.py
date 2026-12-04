@@ -308,6 +308,18 @@ check("secrets names a Secret of its own, true reads <app>-secrets",
 check("enableServiceLinks is written when it is given, left to Kubernetes otherwise",
       spec["shop"]["enableServiceLinks"] is False and spec["shop-api"]["enableServiceLinks"] is True
       and "enableServiceLinks" not in spec["shop-worker"])
+pods = {n: pod[("Deployment", n)]["spec"]["template"]["metadata"] for n in ("shop", "shop-api")}
+check("podAnnotations are the pod's, and only of the entry that gives them",
+      pods["shop"]["annotations"] == {"checksum/config": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"}
+      and "annotations" not in pods["shop-api"])
+
+
+def numeric_annotation(v):
+    v["deployments"][0]["podAnnotations"] = {"revision": 3}
+    return v
+
+
+refused("a pod annotation that is not a string", numeric_annotation, "podAnnotations")
 check("securityContext is the container's, podSecurityContext the pod's",
       spec["shop-worker"]["containers"][0]["securityContext"]["readOnlyRootFilesystem"] is True
       and spec["shop-worker"]["securityContext"] == {"runAsNonRoot": True, "runAsUser": 10001}
