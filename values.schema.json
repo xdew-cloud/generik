@@ -386,6 +386,38 @@
         }
       }
     },
+    "initContainer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
+          "maxLength": 63
+        },
+        "image": {
+          "$ref": "#/definitions/image"
+        },
+        "command": {
+          "$ref": "#/definitions/strings"
+        },
+        "args": {
+          "$ref": "#/definitions/strings"
+        },
+        "env": {
+          "$ref": "#/definitions/env"
+        },
+        "resources": {
+          "$ref": "#/definitions/resources"
+        },
+        "securityContext": {
+          "type": "object"
+        }
+      }
+    },
     "deployment": {
       "type": "object",
       "additionalProperties": false,
@@ -468,6 +500,12 @@
         },
         "args": {
           "$ref": "#/definitions/strings"
+        },
+        "initContainers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/initContainer"
+          }
         },
         "podSecurityContext": {
           "type": "object"
