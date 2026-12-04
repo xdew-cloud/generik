@@ -197,6 +197,116 @@
           "items": {
             "type": "string"
           }
+        },
+        "postLogoutRedirectPaths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "hydraAdmin": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "url": {
+              "type": "string"
+            },
+            "port": {
+              "$ref": "#/definitions/port"
+            },
+            "endpoint": {
+              "type": "string"
+            },
+            "forwardedProto": {
+              "type": "string"
+            }
+          }
+        },
+        "injectEnv": {
+          "type": "boolean"
+        },
+        "extraClients": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[a-z0-9]([-a-z0-9]*[a-z0-9])?$",
+                "maxLength": 40
+              },
+              "clientName": {
+                "type": "string"
+              },
+              "audience": {
+                "type": "string"
+              },
+              "scope": {
+                "type": "string"
+              },
+              "grantTypes": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "enum": [
+                    "authorization_code",
+                    "refresh_token",
+                    "client_credentials",
+                    "implicit",
+                    "urn:ietf:params:oauth:grant-type:device_code"
+                  ]
+                }
+              },
+              "responseTypes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "tokenEndpointAuthMethod": {
+                "enum": [
+                  "client_secret_basic",
+                  "client_secret_post",
+                  "private_key_jwt",
+                  "none"
+                ]
+              },
+              "redirectPaths": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "postLogoutRedirectPaths": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "hydraAdmin": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "url": {
+                    "type": "string"
+                  },
+                  "port": {
+                    "$ref": "#/definitions/port"
+                  },
+                  "endpoint": {
+                    "type": "string"
+                  },
+                  "forwardedProto": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
         }
       }
     }

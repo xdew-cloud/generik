@@ -30,8 +30,14 @@ app.kubernetes.io/managed-by: {{ .root.Release.Service }}
 {{- fail (printf "ingress.%s needs ingress.host: an app with no host has no Ingress" $key) -}}
 {{- end -}}
 {{- end -}}
-{{- if and .Values.oauth2.enabled .Values.oauth2.redirectPaths -}}
-{{- fail "oauth2.redirectPaths needs ingress.host: a redirect URI is https://<ingress.host><path>; a client with no host sets redirectPaths: []" -}}
+{{- if .Values.oauth2.enabled -}}
+{{- range $c := prepend .Values.oauth2.extraClients .Values.oauth2 -}}
+{{- range $key := list "redirectPaths" "postLogoutRedirectPaths" -}}
+{{- if get $c $key -}}
+{{- fail (printf "oauth2.%s needs ingress.host: a redirect URI is https://<ingress.host><path>; a client with no host sets %s: []" $key $key) -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
 {{- end -}}
 {{- end -}}
 {{- end }}
