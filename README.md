@@ -53,6 +53,10 @@ The complete values of the nine apps are in [tests/apps](tests/apps).
 | `oauth2.grantTypes`, `responseTypes` | `[authorization_code, refresh_token]`, `[code]` | A web login. A service that calls other services: `grantTypes: [client_credentials]`, `responseTypes: []`, `redirectPaths: []` |
 | `oauth2.tokenEndpointAuthMethod` | `client_secret_basic` | Or `client_secret_post`, `private_key_jwt`, `none` |
 | `oauth2.clientIdEnv`, `clientSecretEnv` | `CLIENT_ID`, `CLIENT_SECRET` | The variables of the container that carry them |
+| `oauth2.injectEnv` | `true` | `false`: the first entry does not get them; the entries that need the credentials read `<name>-client-secrets` with `valueFrom` (an app whose client belongs to another entry than the first, or to several) |
+| `oauth2.postLogoutRedirectPaths` | `[]` | Where Hydra may send the browser back after a sign-out, `https://<ingress.host><path>`: `[/]` for an app that passes `post_logout_redirect_uri` |
+| `oauth2.hydraAdmin` | none | `{url, port, endpoint}` of the Hydra admin API that registers the client, when it is not the one of the controller that picks it up |
+| `oauth2.extraClients` | `[]` | More clients of the app: each `{name, ...}` is an `OAuth2Client` `<name>-<client name>` with its credentials in `<name>-<client name>-client-secrets`, and takes every key of `oauth2` it does not give (`[]` or `""` clears one). Nothing is added to an `env`: read them with `valueFrom` |
 
 `values.schema.json` rejects unknown keys (the flat shape of generik 0.1, with `image` at the top, among them), a first entry with no image and an image with no tag.
 
