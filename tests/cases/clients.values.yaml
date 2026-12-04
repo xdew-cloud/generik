@@ -1,0 +1,25 @@
+# Two clients registered in another Hydra: the customers' one, whose credentials the API reads itself (no env added to
+# the first entry), and the staff's, with its own name and redirect and no refresh token.
+name: shop
+ingress: {host: shop.example.org}
+oauth2:
+  enabled: true
+  clientName: Shop
+  scope: openid email profile
+  grantTypes: [authorization_code]
+  redirectPaths: [/auth/callback]
+  postLogoutRedirectPaths: [/]
+  hydraAdmin: {url: "http://hydra-admin.iam.svc.cluster.local", port: 4445, endpoint: /admin/clients}
+  injectEnv: false
+  extraClients:
+    - name: admin
+      clientName: Shop - Admin
+      redirectPaths: ["/backoffice/login?auth_provider=hydra-admin"]
+      postLogoutRedirectPaths: []
+deployments:
+  - image: {repository: ghcr.io/example/shop-web, tag: 1.0.0}
+  - name: api
+    image: {repository: ghcr.io/example/shop-api, tag: 1.0.0}
+    env:
+      - name: SHOP_CLIENT_ID
+        valueFrom: {secretKeyRef: {name: shop-client-secrets, key: CLIENT_ID}}
