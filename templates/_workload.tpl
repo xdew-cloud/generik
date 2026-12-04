@@ -71,9 +71,11 @@ spec:
           args:
             {{- toYaml . | nindent 12 }}
           {{- end }}
+          {{- if $d.port }}
           ports:
             - name: {{ $d.portName }}
               containerPort: {{ $d.port | int }}
+          {{- end }}
           {{- with $d.env }}
           env:
             {{- toYaml . | nindent 12 }}
@@ -89,14 +91,14 @@ spec:
               memory: {{ $d.resources.requests.memory }}
             limits:
               memory: {{ $d.resources.limits.memory }}
+          {{- with $d.probes.readiness }}
           readinessProbe:
-            tcpSocket:
-              port: {{ $d.portName }}
-            {{- toYaml $d.probes.readiness | nindent 12 }}
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with $d.probes.liveness }}
           livenessProbe:
-            tcpSocket:
-              port: {{ $d.portName }}
-            {{- toYaml $d.probes.liveness | nindent 12 }}
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           {{- with $d.preStopSleep }}
           lifecycle:
             preStop:

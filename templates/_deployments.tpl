@@ -68,18 +68,54 @@
 {{- $env = concat $env (list (dict "name" $.Values.oauth2.clientIdEnv "valueFrom" (dict "secretKeyRef" (dict "name" $secret "key" "CLIENT_ID"))) (dict "name" $.Values.oauth2.clientSecretEnv "valueFrom" (dict "secretKeyRef" (dict "name" $secret "key" "CLIENT_SECRET")))) -}}
 {{- end -}}
 
-{{- /* A key set to null removes the default of a probe. */ -}}
+{{- /* The port of the container; null for an entry that serves nothing (a worker). */ -}}
+{{- $port := 3000 -}}
+{{- if hasKey $d "port" -}}
+{{- $port = get $d "port" -}}
+{{- end -}}
+{{- $portName := dig "portName" "http" $d -}}
+{{- $service := dict "enabled" (dig "service" "enabled" true $d) "port" (dig "service" "port" 80 $d) -}}
+{{- if and $service.enabled (not $port) -}}
+{{- fail (printf "deployments: the entry %q has no port and a Service: give it a port, or service: {enabled: false}" $object) -}}
+{{- end -}}
+
+{{- /* A probe is a TCP probe on portName unless it names its own handler (httpGet, exec, grpc, tcpSocket); an
+       httpGet with no port gets portName. A key set to null removes a default; a probe set to false or null is
+       removed. */ -}}
 {{- $probes := dict -}}
+{{- $given := dig "probes" dict $d -}}
 {{- range $kind, $defaults := (dict "readiness" (dict "initialDelaySeconds" 10 "timeoutSeconds" 5) "liveness" (dict "initialDelaySeconds" 15 "timeoutSeconds" 5)) -}}
+{{- $g := dict -}}
+{{- $off := false -}}
+{{- if hasKey $given $kind -}}
+{{- $g = get $given $kind -}}
+{{- $off = not $g -}}
+{{- end -}}
+{{- if $off -}}
+{{- $_ := set $probes $kind nil -}}
+{{- else -}}
 {{- $p := deepCopy $defaults -}}
-{{- range $k, $v := (dig "probes" $kind dict $d) -}}
+{{- range $k, $v := $g -}}
 {{- if kindIs "invalid" $v -}}
 {{- $_ := unset $p $k -}}
 {{- else -}}
 {{- $_ := set $p $k $v -}}
 {{- end -}}
 {{- end -}}
+{{- $handlers := pick $p "httpGet" "exec" "grpc" "tcpSocket" -}}
+{{- if gt (len $handlers) 1 -}}
+{{- fail (printf "deployments: the %s probe of the entry %q has more than one handler" $kind $object) -}}
+{{- end -}}
+{{- if not $handlers -}}
+{{- if not $port -}}
+{{- fail (printf "deployments: the entry %q has no port, so its %s probe needs a handler of its own (httpGet, exec, grpc) or false" $object $kind) -}}
+{{- end -}}
+{{- $_ := set $p "tcpSocket" (dict "port" $portName) -}}
+{{- else if and (hasKey $p "httpGet") (not (hasKey $p.httpGet "port")) -}}
+{{- $_ := set $p "httpGet" (merge (dict "port" $portName) $p.httpGet) -}}
+{{- end -}}
 {{- $_ := set $probes $kind $p -}}
+{{- end -}}
 {{- end -}}
 
 {{- /* Seconds the container still serves once Kubernetes asks it to stop, while Traefik drops its address (it applies
@@ -134,9 +170,9 @@
     "image" $image
     "imagePullSecret" $pullSecret
     "replicas" (dig "replicas" 1 $d)
-    "port" (dig "port" 3000 $d)
-    "portName" (dig "portName" "http" $d)
-    "service" (dict "enabled" (dig "service" "enabled" true $d) "port" (dig "service" "port" 80 $d))
+    "port" $port
+    "portName" $portName
+    "service" $service
     "strategy" (dig "strategy" dict $d)
     "probes" $probes
     "preStopSleep" $preStopSleep
