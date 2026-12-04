@@ -1,0 +1,20 @@
+# Migrations before the server starts: the first init container takes the image, env, Secret, resources and
+# securityContext of its entry; the second gives its own.
+name: medusa
+ingress: {host: medusa.example.org}
+deployments:
+  - image: {repository: ghcr.io/example/medusa, tag: 2.0.0}
+    port: 9000
+    secrets: true
+    env: [{name: NODE_ENV, value: production}]
+    resources: {requests: {cpu: 100m, memory: 512Mi}, limits: {memory: 1Gi}}
+    securityContext: {allowPrivilegeEscalation: false}
+    initContainers:
+      - name: migrate
+        command: [npm, run, predeploy]
+      - name: wait
+        image: {repository: busybox, tag: "1.37", pullPolicy: IfNotPresent}
+        command: [sh, -c, "true"]
+        env: []
+        resources: {requests: {memory: 16Mi}, limits: {memory: 32Mi}}
+        securityContext: {}
