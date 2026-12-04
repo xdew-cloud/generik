@@ -313,6 +313,25 @@ check("securityContext is the container's, podSecurityContext the pod's",
       and spec["shop-worker"]["securityContext"] == {"runAsNonRoot": True, "runAsUser": 10001}
       and "securityContext" not in spec["shop"]["containers"][0])
 
+init = render("init")[("Deployment", "medusa")]["spec"]["template"]["spec"]["initContainers"]
+check("an init container takes the image, env, Secret, resources and securityContext of its entry",
+      init[0] == {"name": "migrate", "image": "ghcr.io/example/medusa:2.0.0", "imagePullPolicy": "Always",
+                  "command": ["npm", "run", "predeploy"], "env": [{"name": "NODE_ENV", "value": "production"}],
+                  "envFrom": [{"secretRef": {"name": "medusa-secrets"}}], "securityContext": {"allowPrivilegeEscalation": False},
+                  "resources": {"requests": {"cpu": "100m", "memory": "512Mi"}, "limits": {"memory": "1Gi"}}})
+check("an init container that gives its own keeps them, and the cpu of its entry",
+      init[1]["image"] == "busybox:1.37" and init[1]["imagePullPolicy"] == "IfNotPresent" and "env" not in init[1]
+      and "securityContext" not in init[1]
+      and init[1]["resources"] == {"requests": {"cpu": "100m", "memory": "16Mi"}, "limits": {"memory": "32Mi"}})
+
+
+def init_named_as_container(v):
+    v["deployments"][1]["initContainers"] = [{"name": "worker"}]
+    return v
+
+
+refused("an init container with the name of its container", init_named_as_container, "has the name of its container")
+
 internal = render("internal")
 check("an app with no host has its Deployment, its Service and its client, and no Ingress or DNS record",
       sorted(internal) == [("Deployment", "worker"), ("OAuth2Client", "worker"), ("Service", "worker")]
