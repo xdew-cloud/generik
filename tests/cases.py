@@ -300,6 +300,19 @@ def two_handlers(v):
 
 refused("a probe with two handlers", two_handlers, "more than one handler")
 
+pod = render("pod")
+spec = {n: pod[("Deployment", n)]["spec"]["template"]["spec"] for n in ("shop", "shop-api", "shop-worker")}
+check("secrets names a Secret of its own, true reads <app>-secrets",
+      [spec[n]["containers"][0]["envFrom"] for n in spec]
+      == [[{"secretRef": {"name": "shop-web-secrets"}}], [{"secretRef": {"name": "shop-api-secrets"}}], [{"secretRef": {"name": "shop-secrets"}}]])
+check("enableServiceLinks is written when it is given, left to Kubernetes otherwise",
+      spec["shop"]["enableServiceLinks"] is False and spec["shop-api"]["enableServiceLinks"] is True
+      and "enableServiceLinks" not in spec["shop-worker"])
+check("securityContext is the container's, podSecurityContext the pod's",
+      spec["shop-worker"]["containers"][0]["securityContext"]["readOnlyRootFilesystem"] is True
+      and spec["shop-worker"]["securityContext"] == {"runAsNonRoot": True, "runAsUser": 10001}
+      and "securityContext" not in spec["shop"]["containers"][0])
+
 internal = render("internal")
 check("an app with no host has its Deployment, its Service and its client, and no Ingress or DNS record",
       sorted(internal) == [("Deployment", "worker"), ("OAuth2Client", "worker"), ("Service", "worker")]
