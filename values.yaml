@@ -35,6 +35,9 @@ name: ""
 #   service              {enabled [true], port [80]} the Service of the entry, which targets portName
 #   strategy             {type [RollingUpdate] or Recreate (a ReadWriteOnce volume), maxUnavailable, maxSurge}
 #   command, args        what the container runs instead of its image's entrypoint
+#   initContainers       [{name, image, command, args, env, resources, securityContext}] run before the container
+#                        (migrations); each takes the image, env, Secret, resources and securityContext of its entry
+#                        unless it gives its own
 #   podSecurityContext   fsGroup...
 #   securityContext      of the container: readOnlyRootFilesystem, capabilities...
 #   enableServiceLinks   [the Kubernetes default, true] false: no <SERVICE>_PORT... variables in the environment

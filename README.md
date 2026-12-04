@@ -71,6 +71,7 @@ The complete values of the nine apps are in [tests/apps](tests/apps).
 | `service.enabled`, `service.port` | `true`, `80` | The Service of the entry, which targets `portName` |
 | `strategy` | `{}` | `type` (`RollingUpdate`, the default, or `Recreate`), and `maxUnavailable` and `maxSurge` of the rolling update |
 | `command`, `args` | `[]` | What the container runs instead of its image's entrypoint |
+| `initContainers` | `[]` | `[{name, image, command, args, env, resources, securityContext}]`, run in order before the container, to their end (migrations). Each takes the image, `env`, Secret, `resources` and `securityContext` of its entry unless it gives its own: without resources a namespace LimitRange would give it its default, often too small |
 | `podSecurityContext` | `{}` | `fsGroup`... |
 | `securityContext` | `{}` | The container's: `readOnlyRootFilesystem`, `capabilities`... |
 | `enableServiceLinks` | the Kubernetes default (`true`) | `false` keeps Kubernetes from adding `<SERVICE>_PORT`, `<SERVICE>_SERVICE_HOST`... of every Service of the namespace to the environment, which can collide with a variable the app reads (a Service `krakend` gives `KRAKEND_PORT=tcp://...`) |
