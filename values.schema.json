@@ -113,6 +113,9 @@
               },
               "port": {
                 "type": "integer"
+              },
+              "stripPrefix": {
+                "type": "boolean"
               }
             }
           }
