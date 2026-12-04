@@ -242,10 +242,30 @@
       "additionalProperties": false,
       "properties": {
         "readiness": {
-          "type": "object"
+          "oneOf": [
+            {
+              "type": "object"
+            },
+            {
+              "type": "null"
+            },
+            {
+              "const": false
+            }
+          ]
         },
         "liveness": {
-          "type": "object"
+          "oneOf": [
+            {
+              "type": "object"
+            },
+            {
+              "type": "null"
+            },
+            {
+              "const": false
+            }
+          ]
         }
       }
     },
@@ -386,7 +406,14 @@
           "minimum": 0
         },
         "port": {
-          "$ref": "#/definitions/port"
+          "oneOf": [
+            {
+              "$ref": "#/definitions/port"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "portName": {
           "type": "string",
