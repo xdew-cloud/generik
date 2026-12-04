@@ -47,6 +47,9 @@ spec:
       {{- if $d.serviceAccount }}
       serviceAccountName: {{ include "generik.name" $root }}
       {{- end }}
+      {{- if not (kindIs "invalid" $d.enableServiceLinks) }}
+      enableServiceLinks: {{ $d.enableServiceLinks }}
+      {{- end }}
       {{- with $d.podSecurityContext }}
       securityContext:
         {{- toYaml . | nindent 8 }}
@@ -80,10 +83,14 @@ spec:
           env:
             {{- toYaml . | nindent 12 }}
           {{- end }}
-          {{- if $d.secrets }}
+          {{- with $d.secrets }}
           envFrom:
             - secretRef:
-                name: {{ include "generik.name" $root }}-secrets
+                name: {{ . }}
+          {{- end }}
+          {{- with $d.securityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
           {{- end }}
           resources:
             requests:
